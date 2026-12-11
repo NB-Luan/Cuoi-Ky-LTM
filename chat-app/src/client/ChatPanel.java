@@ -617,7 +617,6 @@ public class ChatPanel extends JPanel {
         private final JPanel quoteSlot = new JPanel();
         private final JPanel reactionBar = new JPanel();
         private String timeText;
-        private boolean edited = false;
         String rawText;                 // nội dung gốc (chỉ tin văn bản) để sửa
         boolean editable;               // tin văn bản của mình -> được sửa
         String author, snippet;         // dùng khi người khác trả lời tin này
@@ -752,7 +751,6 @@ public class ChatPanel extends JPanel {
         }
 
         void setEdited(boolean on) {
-            edited = on;
             time.setText(on ? timeText + " \u00b7 đã chỉnh sửa" : timeText);
         }
 

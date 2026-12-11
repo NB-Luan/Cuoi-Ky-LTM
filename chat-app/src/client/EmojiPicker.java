@@ -4,9 +4,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import java.awt.*;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -27,20 +24,6 @@ public class EmojiPicker {
     };
 
     private static final String EMOJI_FAMILY = UI.emojiFamily();
-
-    private static String pickEmojiFamily() {
-        String[] prefs = {"Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji",
-                "Noto Emoji", "Segoe UI Symbol", "Dialog"};
-        try {
-            Set<String> available = new HashSet<>(Arrays.asList(
-                    GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
-            for (String p : prefs) {
-                if (available.contains(p)) return p;
-            }
-        } catch (Exception ignored) {
-        }
-        return "Dialog";
-    }
 
     public static void show(Component invoker, final Consumer<String> onPick) {
         final JPopupMenu popup = new JPopupMenu();

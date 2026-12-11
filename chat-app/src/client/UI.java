@@ -1,9 +1,6 @@
 package client;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.plaf.ColorUIResource;
-import javax.swing.plaf.FontUIResource;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.*;
 import java.awt.event.FocusAdapter;
@@ -98,13 +95,11 @@ public final class UI {
         System.setProperty("awt.useSystemAAFontSettings", "lcd");
         System.setProperty("swing.aatext", "true");
 
-        boolean flatLafLoaded = false;
         try {
             // Attempt loading modern FlatLaf
             Class<?> flatLightLaf = Class.forName("com.formdev.flatlaf.FlatLightLaf");
             LookAndFeel laf = (LookAndFeel) flatLightLaf.getDeclaredConstructor().newInstance();
             UIManager.setLookAndFeel(laf);
-            flatLafLoaded = true;
 
             // FlatLaf customization properties
             UIManager.put("Button.arc", 12);

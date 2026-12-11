@@ -42,7 +42,7 @@ public class MainFrame extends JFrame {
     };
     // ---- Tìm kiếm người dùng / nhóm / tin nhắn ----
     private static final class MsgRecord {
-        String key, target, sender, text, messageId;
+        String target, sender, text, messageId;
         boolean group;
         long time;
     }
@@ -801,10 +801,6 @@ public class MainFrame extends JFrame {
     }
 
 
-    private void appendText(String target, boolean isGroup, String sender, String text) {
-        appendText(target, isGroup, sender, text, null);
-    }
-
     private void appendText(String target, boolean isGroup, String sender, String text, String messageId) {
         boolean mine = "Me".equals(sender);
         String shown = mine ? client.getUsername() : sender;
@@ -816,10 +812,6 @@ public class MainFrame extends JFrame {
 
     private void appendSystem(String target, boolean isGroup, String text) {
         paneFor(target, isGroup).addSystem(text);
-    }
-
-    private void appendImage(String target, boolean isGroup, String sender, ImageIcon icon, String caption) {
-        appendImage(target, isGroup, sender, icon, caption, null);
     }
 
     private void appendImage(String target, boolean isGroup, String sender, ImageIcon icon,
@@ -1589,7 +1581,6 @@ public class MainFrame extends JFrame {
         if (text == null || text.isEmpty()) return;
         if (messageId != null && !loggedIds.add(messageId)) return;   // tránh ghi trùng
         MsgRecord r = new MsgRecord();
-        r.key = keyFor(target, isGroup);
         r.target = target;
         r.group = isGroup;
         r.sender = sender;
