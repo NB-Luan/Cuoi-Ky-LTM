@@ -114,7 +114,7 @@ public final class Database {
                 }
             });
             driverLoaded = true;
-            System.out.println("[Database] Da tu dong nap MySQL Driver tu " + jarFile.getPath());
+            ServerLog.info("[Database] Da tu dong nap MySQL Driver tu " + jarFile.getPath());
         } catch (Exception e) {
             throw new SQLException("Khong the nap MySQL Driver: " + e.getMessage(), e);
         }
@@ -198,8 +198,23 @@ public final class Database {
 
             // Nâng cấp database cũ: thêm cột lưu đường dẫn file của ảnh/tệp/sticker
             addColumnIfMissing(c, "messages", "file_path", "VARCHAR(500) NULL");
+            // Trả lời / chỉnh sửa tin
+            addColumnIfMissing(c, "messages", "reply_to_id", "VARCHAR(64) NULL");
+            addColumnIfMissing(c, "messages", "reply_to_sender", "VARCHAR(50) NULL");
+            addColumnIfMissing(c, "messages", "reply_to_text", "VARCHAR(255) NULL");
+            addColumnIfMissing(c, "messages", "is_edited", "TINYINT(1) NOT NULL DEFAULT 0");
+
+            // Cảm xúc trên tin nhắn: mỗi người 1 cảm xúc / tin
+            st.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS message_reactions ("
+                            + " message_id VARCHAR(64) NOT NULL,"
+                            + " username VARCHAR(50) NOT NULL,"
+                            + " emoji VARCHAR(32) NOT NULL,"
+                            + " reacted_at BIGINT NOT NULL,"
+                            + " PRIMARY KEY (message_id, username)"
+                            + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin");
         }
-        System.out.println("[Database] Connected to MySQL, database '" + DB_NAME + "' is ready");
+        ServerLog.ok("[Database] Connected to MySQL, database '" + DB_NAME + "' is ready");
     }
 
     private static void addColumnIfMissing(Connection c, String table, String column, String definition)

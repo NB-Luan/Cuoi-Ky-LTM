@@ -35,7 +35,7 @@ public class UserStore {
                 return rs.next();
             }
         } catch (SQLException e) {
-            System.err.println("[UserStore] exists failed: " + e.getMessage());
+            ServerLog.error("[UserStore] exists failed: " + e.getMessage());
             return false;
         }
     }
@@ -47,7 +47,7 @@ public class UserStore {
              ResultSet rs = st.executeQuery("SELECT username FROM users ORDER BY username")) {
             while (rs.next()) result.add(rs.getString(1));
         } catch (SQLException e) {
-            System.err.println("[UserStore] getAllUsernames failed: " + e.getMessage());
+            ServerLog.error("[UserStore] getAllUsernames failed: " + e.getMessage());
         }
         return result;
     }
@@ -69,7 +69,7 @@ public class UserStore {
             return true;
         } catch (SQLException e) {
             if (e.getErrorCode() != 1062) { // 1062 = trùng username (UNIQUE)
-                System.err.println("[UserStore] register failed: " + e.getMessage());
+                ServerLog.error("[UserStore] register failed: " + e.getMessage());
             }
             return false;
         }
@@ -88,7 +88,7 @@ public class UserStore {
                 return constantTimeEquals(expected, actual);
             }
         } catch (SQLException e) {
-            System.err.println("[UserStore] authenticate failed: " + e.getMessage());
+            ServerLog.error("[UserStore] authenticate failed: " + e.getMessage());
             return false;
         }
     }
@@ -120,9 +120,9 @@ public class UserStore {
                     }
                 }
             }
-            System.out.println("[UserStore] Imported " + imported + " account(s) from " + LEGACY_FILE);
+            ServerLog.info("[UserStore] Imported " + imported + " account(s) from " + LEGACY_FILE);
         } catch (Exception e) {
-            System.err.println("[UserStore] Legacy import failed: " + e.getMessage());
+            ServerLog.error("[UserStore] Legacy import failed: " + e.getMessage());
         }
     }
 

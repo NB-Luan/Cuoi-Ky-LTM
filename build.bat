@@ -22,11 +22,12 @@ if %ERRORLEVEL% EQU 0 (
     exit /b 1
 )
 
-if not exist "out" mkdir out
+if exist "out" rmdir /s /q out
+mkdir out
 
 echo Dang bien dich cac file Java tu chat-app\src...
 pushd chat-app\src
-"%JAVAC_EXE%" -encoding UTF-8 -d "..\..\out" common\Message.java server\*.java client\*.java
+"%JAVAC_EXE%" -encoding UTF-8 -cp "..\..\lib\*" -d "..\..\out" common\Message.java server\*.java client\*.java
 set BUILD_STATUS=%ERRORLEVEL%
 popd
 

@@ -54,6 +54,15 @@ public class Message implements Serializable {
         // the client enforces this and the server just relays it like any other chat message.
         PRIVATE_DELETE, GROUP_DELETE,
 
+        // Chỉnh sửa tin văn bản đã gửi: messageId = id tin cần sửa, content = nội dung mới,
+        // receiver = username (PRIVATE) hoặc tên nhóm (GROUP). Chỉ tác giả mới sửa được (server kiểm tra).
+        PRIVATE_EDIT, GROUP_EDIT,
+
+        // Thả cảm xúc: messageId = id tin được thả, content = emoji (rỗng/null = gỡ cảm xúc),
+        // sender = người thả, receiver = username đối phương (PRIVATE) hoặc tên nhóm (GROUP).
+        // Mỗi người chỉ có 1 cảm xúc trên 1 tin (thả cái khác thì thay thế).
+        PRIVATE_REACTION, GROUP_REACTION,
+
         // Lịch sử tin nhắn lấy từ database khi đăng nhập: tin gốc nằm trong trường `inner`
         HISTORY,
 
@@ -69,6 +78,12 @@ public class Message implements Serializable {
     private long timestamp;
     private String messageId;  // unique id for content messages that need delivery/read receipts
     private Message inner;     // chỉ dùng cho HISTORY: tin nhắn gốc đọc từ database
+
+    // Trả lời / trích dẫn một tin cụ thể (tuỳ chọn, dùng cho mọi loại tin nội dung)
+    private String replyToId;      // messageId của tin được trả lời
+    private String replyToSender;  // tác giả của tin được trả lời
+    private String replyToText;    // đoạn trích ngắn của tin được trả lời
+    private boolean edited;        // tin đã từng được chỉnh sửa (dùng khi nạp lịch sử)
 
     public Message() {
         this.timestamp = System.currentTimeMillis();
@@ -108,6 +123,18 @@ public class Message implements Serializable {
 
     public Message getInner() { return inner; }
     public void setInner(Message inner) { this.inner = inner; }
+
+    public String getReplyToId() { return replyToId; }
+    public void setReplyToId(String replyToId) { this.replyToId = replyToId; }
+
+    public String getReplyToSender() { return replyToSender; }
+    public void setReplyToSender(String replyToSender) { this.replyToSender = replyToSender; }
+
+    public String getReplyToText() { return replyToText; }
+    public void setReplyToText(String replyToText) { this.replyToText = replyToText; }
+
+    public boolean isEdited() { return edited; }
+    public void setEdited(boolean edited) { this.edited = edited; }
 
     public boolean isGroupType() {
         return type != null && type.name().startsWith("GROUP_");

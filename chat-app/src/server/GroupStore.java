@@ -31,7 +31,7 @@ public final class GroupStore {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[GroupStore] loadAll failed: " + e.getMessage());
+            ServerLog.error("[GroupStore] loadAll failed: " + e.getMessage());
         }
         return groups;
     }
@@ -55,7 +55,7 @@ public final class GroupStore {
             ps.setString(1, name);
             ps.executeUpdate();
         } catch (SQLException e) {
-            System.err.println("[GroupStore] deleteGroup failed: " + e.getMessage());
+            ServerLog.error("[GroupStore] deleteGroup failed: " + e.getMessage());
         }
     }
 
@@ -70,7 +70,7 @@ public final class GroupStore {
             ps.setString(3, inviter);
             ps.executeUpdate();
         } catch (SQLException e) {
-            System.err.println("[GroupStore] addInvite failed: " + e.getMessage());
+            ServerLog.error("[GroupStore] addInvite failed: " + e.getMessage());
         }
     }
 
@@ -83,7 +83,7 @@ public final class GroupStore {
             ps.setString(2, username);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("[GroupStore] removeInvite failed: " + e.getMessage());
+            ServerLog.error("[GroupStore] removeInvite failed: " + e.getMessage());
             return false;
         }
     }
@@ -98,7 +98,7 @@ public final class GroupStore {
                 return rs.next();
             }
         } catch (SQLException e) {
-            System.err.println("[GroupStore] hasInvite failed: " + e.getMessage());
+            ServerLog.error("[GroupStore] hasInvite failed: " + e.getMessage());
             return false;
         }
     }
@@ -114,7 +114,7 @@ public final class GroupStore {
                 while (rs.next()) list.add(new String[]{rs.getString(1), rs.getString(2)});
             }
         } catch (SQLException e) {
-            System.err.println("[GroupStore] loadInvites failed: " + e.getMessage());
+            ServerLog.error("[GroupStore] loadInvites failed: " + e.getMessage());
         }
         return list;
     }
@@ -125,7 +125,7 @@ public final class GroupStore {
             ps.setString(2, b);
             ps.executeUpdate();
         } catch (SQLException e) {
-            System.err.println("[GroupStore] " + e.getMessage());
+            ServerLog.error("[GroupStore] " + e.getMessage());
         }
     }
 }

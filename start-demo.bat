@@ -10,7 +10,7 @@ echo        KHOI DONG HE THONG DEMO (SERVER + 2 CLIENTS)
 echo ========================================================
 
 :: 1. Build truoc neu chua co class
-if not exist "out\server\ChatServer.class" (
+if not exist "out\server\ServerFrame.class" (
     call "%~dp0build.bat"
     if %ERRORLEVEL% NEQ 0 (
         echo [LOI] Khong the build du an.

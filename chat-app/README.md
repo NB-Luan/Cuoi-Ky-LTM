@@ -19,6 +19,8 @@ chat-app/
     common/Message.java        # đối tượng message dùng chung (Serializable)
     server/ChatServer.java     # server: accept, quản lý user/group, định tuyến
     server/ClientHandler.java  # thread xử lý 1 kết nối client
+    server/ServerFrame.java    # bảng điều khiển (GUI) của server: thống kê, người dùng, nhóm, log
+    server/ServerLog.java      # log trung tâm: in console + đẩy lên ServerFrame
     client/ChatClient.java     # lớp kết nối + gửi/nhận message
     client/LoginFrame.java     # màn hình đăng nhập
     client/MainFrame.java      # cửa sổ chat chính (Swing)
@@ -31,20 +33,29 @@ chat-app/
 
 ## Giao diện
 
-Toàn bộ phần nhìn được gom vào `client/UI.java` (bảng màu, font, icon vector vẽ
-bằng Java2D, nút/ô nhập bo góc, thanh cuộn mảnh) nên muốn đổi tông màu chỉ cần
-sửa các hằng `PRIMARY`, `APP_BG`, `TEXT`... ở đầu file đó.
+Toàn bộ phần nhìn dùng chung `client/UI.java` (bảng màu, font, icon vector vẽ bằng
+Java2D, thẻ/nút/ô nhập bo góc, thanh cuộn mảnh) nên muốn đổi tông màu chỉ cần sửa
+các hằng `PRIMARY`, `ACCENT`, `APP_BG`, `TEXT`... ở đầu file đó. Không cần file ảnh:
+avatar, icon, sticker và hình minh hoạ đều được vẽ lúc chạy.
 
-- Màn hình đăng nhập: cột trái gradient giới thiệu tính năng, cột phải là form
-  có placeholder và thông báo lỗi ngay dưới nút.
-- Cửa sổ chat: sidebar có avatar sinh tự động theo tên + chấm trạng thái
-  online/offline, header hiển thị đối tượng đang chat, khung hội thoại dạng
-  **bong bóng** (tin của mình nằm bên phải, nền gradient tím-xanh), thanh soạn
-  tin có các nút icon tròn.
-- Tin nhắn hệ thống hiển thị dạng "viên thuốc" căn giữa; tin bị thu hồi biến
-  thành bong bóng xám mờ "Tin nhắn đã bị xoá".
-- Không dùng thư viện ngoài, không cần file ảnh: avatar, icon và sticker đều
-  được vẽ lúc chạy.
+**Client**
+- Đăng nhập: cột trái gradient với khung chat minh hoạ; cột phải có icon trong ô nhập,
+  công tắc Đăng nhập / Tạo tài khoản trượt mượt, hiện/ẩn mật khẩu, cấu hình máy chủ thu gọn,
+  thông báo lỗi/thành công dạng thẻ bo góc.
+- Cửa sổ chat: sidebar có số người online, hiệu ứng hover/chọn, avatar kèm chấm trạng thái;
+  khung chat nền gradient + chấm mờ, bong bóng có "đuôi" và bóng đổ (tin của mình gradient
+  tím-xanh), ảnh bo góc, thẻ tệp đính kèm; ô soạn tin dạng viên thuốc, nút gửi gradient;
+  màn hình chờ khi chưa chọn hội thoại.
+- Hộp thoại cuộc gọi đến / lời mời nhóm được thiết kế lại.
+- Tìm kiếm: ô tìm ở đầu sidebar lọc người dùng, nhóm và tin nhắn (không phân biệt hoa thường và dấu tiếng Việt, từ khoá được tô đậm); bấm một tin nhắn để nhảy tới đúng vị trí trong hội thoại, Esc để xoá tìm kiếm.
+- Tin chưa đọc: huy hiệu đỏ trên từng người/nhóm, dòng "n tin nhắn mới", số tin trên tiêu đề cửa sổ và biểu tượng thanh tác vụ, âm "ting" (nút chuông ở góc trên sidebar để tắt/bật).
+
+**Server**
+- Header gradient với viên thuốc trạng thái, ô cổng, nút Khởi động / Dừng.
+- 5 thẻ thống kê có vạch màu nhấn; tab gạch chân; bảng người dùng với viên thuốc Online/Offline;
+  trạng thái trống có thông báo.
+- Nhật ký dạng terminal tối: nhãn mức log có màu (INFO/OK/CHAT/WARN/ERROR), lọc, tìm kiếm,
+  tự cuộn, lưu ra file.
 
 ## Biên dịch & chạy
 
@@ -86,6 +97,17 @@ trong LAN, trỏ đúng IP server) để test chat giữa nhiều người.
   bong bóng có nút **Lưu về...** (chọn nơi lưu) và **Mở** (mở bằng chương trình mặc định),
   cả người gửi lẫn người nhận đều bấm được, kể cả sau khi đăng nhập lại. File nhận được
   cũng tự lưu vào `~/chat-downloads`.
+- **Trả lời / trích dẫn tin**: bấm chuột phải vào một bong bóng → **Trả lời**. Phía trên ô soạn
+  tin hiện thanh "Đang trả lời ..." (bấm ✕ hoặc Esc để huỷ). Tin gửi đi mang kèm khối trích dẫn
+  (tên người gửi + đoạn trích); bấm vào khối trích dẫn để nhảy tới và nháy sáng tin gốc. Trả lời được
+  mọi loại tin (chữ, ảnh, tệp, sticker, vị trí), cả chat đơn lẫn nhóm, và được lưu trong DB.
+- **Chỉnh sửa tin**: chuột phải vào tin văn bản **của mình** → **Chỉnh sửa**, sửa trong hộp thoại.
+  Mọi người trong cuộc trò chuyện thấy nội dung mới kèm nhãn "đã chỉnh sửa". Chỉ tác giả sửa được
+  (server kiểm tra), chỉ áp dụng cho tin chữ; tin ảnh/tệp/sticker/vị trí không sửa được.
+- **Thả cảm xúc (reaction)**: chuột phải vào bất kỳ tin nào → chọn một trong 6 cảm xúc (👍 ❤️ 😂 😮 😢 😡).
+  Cảm xúc hiện thành viên thuốc dưới bong bóng kèm số người (rê chuột để xem ai thả). Mỗi người chỉ có
+  1 cảm xúc trên 1 tin: chọn cái khác sẽ thay thế, bấm lại đúng cảm xúc của mình (trên menu hoặc trên
+  viên thuốc) để gỡ.
 - **Video Call**: chọn 1 user (không dùng cho nhóm) rồi bấm "Gọi video" ở header. Người
   nhận sẽ thấy hộp thoại Accept/Reject.
 
@@ -94,8 +116,8 @@ trong LAN, trỏ đúng IP server) để test chat giữa nhiều người.
 - **Hình ảnh**: dùng webcam thật nếu project có thư viện
   [Webcam Capture (sarxos)](https://github.com/sarxos/webcam-capture). Chưa có thư viện hoặc không có
   camera thì tự chuyển sang **chia sẻ màn hình** (`java.awt.Robot`) và hiện lý do ở dòng trạng thái.
-  Cách bật webcam: IntelliJ → File → Project Structure → Libraries → thêm `webcam-capture-0.3.12.jar`
-  cùng `slf4j-api` và `bridj` (có trong bản `-dist` của webcam-capture). Không cần sửa code.
+  Các jar `webcam-capture-0.3.12`, `slf4j-api-1.7.36` và `bridj-0.7.0` đã có sẵn trong `lib/`
+  và được khai báo trong file `.iml`, mở project bằng IntelliJ hoặc chạy qua `.bat` đều dùng được. Dòng cảnh báo SLF4J khi chạy là bình thường.
 - **Âm thanh**: micro/loa qua `javax.sound.sampled` (có sẵn trong JDK), PCM 16 kHz mono, gói 100 ms
   (`Message.Type.AUDIO_FRAME`). Nên đeo tai nghe khi thử 2 client trên cùng một máy để tránh hú.
 - **Nút trong cuộc gọi**: Tắt/Bật mic, Tắt/Bật camera, Kết thúc.
@@ -113,6 +135,10 @@ video), `timestamp`. Server chỉ định tuyến (route) theo `type`/`receiver`
 không lưu lịch sử tin nhắn (in-memory, không có DB) — phù hợp cho mục đích học
 tập/demo. Có thể mở rộng thêm JDBC/file log để lưu lịch sử nếu cần.
 
+Các loại tin mới: `PRIVATE_EDIT`/`GROUP_EDIT` (messageId = tin cần sửa, content = nội dung mới),
+`PRIVATE_REACTION`/`GROUP_REACTION` (messageId = tin được thả, content = emoji, rỗng = gỡ). Trả lời dùng
+các trường `replyToId`, `replyToSender`, `replyToText` của `Message` (đi kèm mọi loại tin nội dung).
+
 ## Database (MySQL / XAMPP)
 
 Server lưu **tài khoản, nhóm chat, thành viên nhóm và lịch sử tin nhắn** vào MySQL
@@ -123,9 +149,9 @@ Server lưu **tài khoản, nhóm chat, thành viên nhóm và lịch sử tin n
 3. Chạy `server.ChatServer`, sau đó chạy `client.LoginFrame` như bình thường.
 
 Cấu hình kết nối (user, mật khẩu, cổng) ở đầu file `server/Database.java`.
-Các bảng: `users`, `chat_groups`, `group_members`, `group_invites`, `messages`
-(xem `database/schema.sql`). Database cũ được server tự nâng cấp (thêm cột
-`messages.file_path` và bảng `group_invites`) khi khởi động.
+Các bảng: `users`, `chat_groups`, `group_members`, `group_invites`, `messages`, `message_reactions`
+(xem `database/schema.sql`). Database cũ được server tự nâng cấp (thêm các cột
+`messages.file_path`, `reply_to_id`, `reply_to_sender`, `reply_to_text`, `is_edited` và các bảng `group_invites`, `message_reactions`) khi khởi động.
 
 **Ảnh / file / sticker**: nội dung được server ghi ra thư mục `~/chat-server-uploads`
 (đổi ở hằng `ROOT` trong `server/FileStorage.java`), trong DB chỉ lưu tên và đường dẫn.
@@ -133,3 +159,17 @@ Khi đăng nhập lại, ảnh và sticker hiện lại như cũ; tệp đính k
 `~/chat-downloads` nếu chưa có. File lớn hơn 8 MB chỉ hiện dòng chữ mô tả (hằng
 `MAX_HISTORY_FILE_BYTES` trong `MessageStore`). Tin nhắn ảnh/file gửi trước bản cập nhật
 này không có file lưu lại nên vẫn hiển thị dạng chữ. Thu hồi tin sẽ xoá luôn file trên server.
+
+
+## Giao diện Server
+
+Chạy `server.ChatServer` sẽ mở **bảng điều khiển** (thay cho console) và tự khởi động server:
+
+- Nút **Khởi động / Dừng server**, ô đổi **cổng**, hiển thị thời gian chạy
+- Thẻ thống kê: đang online, số tài khoản, số nhóm, số tin nhắn (phiên này), lượt kết nối
+- Tab **Người dùng**: toàn bộ tài khoản, online/offline, địa chỉ IP, giờ đăng nhập; chọn một người online rồi bấm **Ngắt kết nối** để kick
+- Tab **Nhóm chat**: tên nhóm và danh sách thành viên
+- **Nhật ký** có màu theo mức (OK/INFO/CHAT/WARN/ERROR), lọc theo loại, tìm kiếm, tự cuộn, lưu ra file.
+  Mặc định chỉ ghi "ai → ai [loại tin]"; tick *Hiện nội dung tin nhắn* nếu muốn xem cả nội dung văn bản.
+
+Muốn chạy kiểu console như cũ: `java server.ChatServer 9999 --nogui`.

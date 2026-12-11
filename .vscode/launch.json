@@ -3,9 +3,16 @@
     "configurations": [
         {
             "type": "java",
-            "name": "Run Server (ChatServer)",
+            "name": "Run Server GUI (ChatServer)",
             "request": "launch",
             "mainClass": "server.ChatServer"
+        },
+        {
+            "type": "java",
+            "name": "Run Server Console (--nogui)",
+            "request": "launch",
+            "mainClass": "server.ChatServer",
+            "args": "9999 --nogui"
         },
         {
             "type": "java",

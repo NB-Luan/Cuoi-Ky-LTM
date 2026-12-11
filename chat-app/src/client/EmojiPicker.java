@@ -1,12 +1,18 @@
 package client;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;
 
+/**
+ * Bảng chọn Emoji cảm xúc hiện đại dạng popup:
+ * Lưới biểu tượng cảm xúc sắc nét, hỗ trợ font emoji hệ thống, hiệu ứng hover mượt mà.
+ */
 public class EmojiPicker {
 
     private static final String[] EMOJIS = {
@@ -20,16 +26,16 @@ public class EmojiPicker {
             "\uD83C\uDF1F", "\uD83C\uDF80", "\uD83C\uDF55", "\u2615"
     };
 
-    private static final String EMOJI_FAMILY = pickEmojiFamily();
+    private static final String EMOJI_FAMILY = UI.emojiFamily();
 
     private static String pickEmojiFamily() {
         String[] prefs = {"Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji",
                 "Noto Emoji", "Segoe UI Symbol", "Dialog"};
         try {
-            Set<String> available = new HashSet<String>(Arrays.asList(
+            Set<String> available = new HashSet<>(Arrays.asList(
                     GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
-            for (int i = 0; i < prefs.length; i++) {
-                if (available.contains(prefs[i])) return prefs[i];
+            for (String p : prefs) {
+                if (available.contains(p)) return p;
             }
         } catch (Exception ignored) {
         }
@@ -38,22 +44,23 @@ public class EmojiPicker {
 
     public static void show(Component invoker, final Consumer<String> onPick) {
         final JPopupMenu popup = new JPopupMenu();
-        popup.setBorder(BorderFactory.createLineBorder(UI.BORDER));
+        popup.setBorder(new LineBorder(UI.BORDER, 1, true));
         popup.setBackground(UI.CARD_BG);
 
-        JPanel content = new JPanel(new BorderLayout());
+        JPanel content = new JPanel(new BorderLayout(0, 8));
         content.setBackground(UI.CARD_BG);
-        content.setBorder(BorderFactory.createEmptyBorder(10, 12, 12, 12));
+        content.setBorder(new EmptyBorder(12, 14, 14, 14));
 
-        JLabel title = UI.label("Biểu cảm", Font.BOLD, 11f, UI.MUTED);
-        title.setBorder(BorderFactory.createEmptyBorder(0, 2, 8, 0));
-        content.add(title, BorderLayout.NORTH);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        JLabel title = UI.label("Biểu cảm cảm xúc", Font.BOLD, 12f, UI.TEXT_MUTED);
+        header.add(title, BorderLayout.WEST);
+        content.add(header, BorderLayout.NORTH);
 
-        JPanel grid = new JPanel(new GridLayout(4, 8, 2, 2));
+        JPanel grid = new JPanel(new GridLayout(4, 8, 4, 4));
         grid.setBackground(UI.CARD_BG);
-        for (int i = 0; i < EMOJIS.length; i++) {
-            final String emoji = EMOJIS[i];
-            UI.Btn btn = new UI.Btn(emoji, null, null, UI.HOVER, UI.TEXT, 10);
+        for (final String emoji : EMOJIS) {
+            UI.Btn btn = new UI.Btn(emoji, null, null, UI.HOVER, UI.TEXT, 8);
             btn.setFont(new Font(EMOJI_FAMILY, Font.PLAIN, 20));
             btn.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
             btn.setPreferredSize(new Dimension(38, 38));
@@ -66,6 +73,6 @@ public class EmojiPicker {
         content.add(grid, BorderLayout.CENTER);
 
         popup.add(content);
-        popup.show(invoker, 0, -content.getPreferredSize().height - 14);
+        popup.show(invoker, 0, -content.getPreferredSize().height - 10);
     }
 }

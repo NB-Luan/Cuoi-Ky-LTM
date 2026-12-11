@@ -33,3 +33,10 @@ sources.txt
 chat-downloads/
 chat-server-uploads/
 
+# AI assistant local configs
+GEMINI.md
+AGENTS.md
+.agents/
+.specify/
+
+

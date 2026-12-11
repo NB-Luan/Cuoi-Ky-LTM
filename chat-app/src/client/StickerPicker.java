@@ -2,6 +2,8 @@ package client;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
@@ -13,41 +15,47 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
+/**
+ * Bảng chọn nhãn dán Sticker vector sắc nét phong cách hiện đại:
+ * Render vector đường cong mượt mà, bo góc thẻ và hiệu ứng chuyển màu sinh động.
+ */
 public class StickerPicker {
 
-    private static final Map<String, Color> STICKERS = new LinkedHashMap<String, Color>();
+    private static final Map<String, Color> STICKERS = new LinkedHashMap<>();
 
     static {
-        STICKERS.put("Like", new Color(0x2F80ED));
-        STICKERS.put("Love", new Color(0xE74C6F));
-        STICKERS.put("Haha", new Color(0xF2C037));
-        STICKERS.put("Wow", new Color(0x36B5D8));
-        STICKERS.put("Sad", new Color(0x8B7BD8));
-        STICKERS.put("Angry", new Color(0xE8743B));
+        STICKERS.put("Like", new Color(0x3B82F6));
+        STICKERS.put("Love", new Color(0xEC4899));
+        STICKERS.put("Haha", new Color(0xF59E0B));
+        STICKERS.put("Wow", new Color(0x06B6D4));
+        STICKERS.put("Sad", new Color(0x8B5CF6));
+        STICKERS.put("Angry", new Color(0xEF4444));
     }
 
     public static void show(Component invoker, final BiConsumer<String, byte[]> onPick) {
         final JPopupMenu popup = new JPopupMenu();
-        popup.setBorder(BorderFactory.createLineBorder(UI.BORDER));
+        popup.setBorder(new LineBorder(UI.BORDER, 1, true));
         popup.setBackground(UI.CARD_BG);
 
-        JPanel content = new JPanel(new BorderLayout());
+        JPanel content = new JPanel(new BorderLayout(0, 10));
         content.setBackground(UI.CARD_BG);
-        content.setBorder(BorderFactory.createEmptyBorder(10, 12, 12, 12));
+        content.setBorder(new EmptyBorder(12, 14, 14, 14));
 
-        JLabel title = UI.label("Nhãn dán", Font.BOLD, 11f, UI.MUTED);
-        title.setBorder(BorderFactory.createEmptyBorder(0, 2, 8, 0));
-        content.add(title, BorderLayout.NORTH);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        JLabel title = UI.label("Bộ nhãn dán Sticker", Font.BOLD, 12f, UI.TEXT_MUTED);
+        header.add(title, BorderLayout.WEST);
+        content.add(header, BorderLayout.NORTH);
 
-        JPanel grid = new JPanel(new GridLayout(2, 3, 6, 6));
+        JPanel grid = new JPanel(new GridLayout(2, 3, 8, 8));
         grid.setBackground(UI.CARD_BG);
         for (Map.Entry<String, Color> e : STICKERS.entrySet()) {
             final String id = e.getKey();
             final byte[] png = renderSticker(id, e.getValue());
-            UI.Btn btn = new UI.Btn(null, new ImageIcon(scale(png, 54)), null, UI.HOVER, UI.TEXT, 12);
+            UI.Btn btn = new UI.Btn(null, new ImageIcon(scale(png, 56)), null, UI.HOVER, UI.TEXT, 12);
             btn.setToolTipText(id);
             btn.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-            btn.setPreferredSize(new Dimension(66, 66));
+            btn.setPreferredSize(new Dimension(68, 68));
             btn.addActionListener(ev -> {
                 onPick.accept(id, png);
                 popup.setVisible(false);
@@ -57,7 +65,7 @@ public class StickerPicker {
         content.add(grid, BorderLayout.CENTER);
 
         popup.add(content);
-        popup.show(invoker, 0, -content.getPreferredSize().height - 14);
+        popup.show(invoker, 0, -content.getPreferredSize().height - 10);
     }
 
     private static Image scale(byte[] png, int size) {

@@ -25,7 +25,8 @@ public final class MessageStore {
     private static final long MAX_HISTORY_FILE_BYTES = 8L * 1024 * 1024;
 
     private static final String COLUMNS =
-            "id, message_id, msg_type, sender, receiver, is_group, content, file_name, file_path, sent_at";
+            "id, message_id, msg_type, sender, receiver, is_group, content, file_name, file_path, sent_at,"
+          + " reply_to_id, reply_to_sender, reply_to_text, is_edited";
 
     private MessageStore() {}
 
@@ -63,8 +64,9 @@ public final class MessageStore {
         try (Connection c = Database.getConnection();
              PreparedStatement ps = c.prepareStatement(
                      "INSERT IGNORE INTO messages "
-                   + "(message_id, msg_type, sender, receiver, is_group, content, file_name, file_path, sent_at) "
-                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                   + "(message_id, msg_type, sender, receiver, is_group, content, file_name, file_path, sent_at,"
+                   + " reply_to_id, reply_to_sender, reply_to_text) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, id);
             ps.setString(2, typeName);
             ps.setString(3, m.getSender());
@@ -74,9 +76,92 @@ public final class MessageStore {
             ps.setString(7, m.getFileName());
             ps.setString(8, filePath);
             ps.setLong(9, m.getTimestamp());
+            boolean isReply = m.getReplyToId() != null && !m.getReplyToId().isEmpty();
+            ps.setString(10, isReply ? limit(m.getReplyToId(), 64) : null);
+            ps.setString(11, isReply ? limit(m.getReplyToSender(), 50) : null);
+            ps.setString(12, isReply ? limit(m.getReplyToText(), 255) : null);
             ps.executeUpdate();
         } catch (SQLException e) {
-            System.err.println("[MessageStore] save failed: " + e.getMessage());
+            ServerLog.error("[MessageStore] save failed: " + e.getMessage());
+        }
+    }
+
+    private static String limit(String s, int max) {
+        if (s == null) return null;
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    /**
+     * Sửa nội dung một tin văn bản. Chỉ tác giả được sửa tin của mình, tin chưa bị xoá và
+     * phải đúng hội thoại (receiver). Trả về true nếu đã cập nhật.
+     */
+    public static boolean updateContent(String messageId, String requester, String receiver, String newContent) {
+        if (messageId == null || requester == null || receiver == null || newContent == null) return false;
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE messages SET content = ?, is_edited = 1 "
+                   + "WHERE message_id = ? AND sender = ? AND receiver = ? AND is_deleted = 0 "
+                   + "AND msg_type IN ('PRIVATE_TEXT', 'GROUP_TEXT')")) {
+            ps.setString(1, newContent);
+            ps.setString(2, messageId);
+            ps.setString(3, requester);
+            ps.setString(4, receiver);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            ServerLog.error("[MessageStore] updateContent failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Thả / đổi / gỡ cảm xúc. emoji rỗng = gỡ. Tin phải tồn tại, chưa xoá và thuộc hội thoại giữa
+     * {@code user} và {@code peerOrGroup}. Trả về true nếu hợp lệ (đã ghi vào DB).
+     */
+    public static boolean setReaction(String messageId, String user, String peerOrGroup,
+                                      boolean group, String emoji) {
+        if (messageId == null || user == null || peerOrGroup == null) return false;
+        if (emoji != null && emoji.length() > 16) return false;
+        try (Connection c = Database.getConnection()) {
+            String check = group
+                    ? "SELECT 1 FROM messages WHERE message_id = ? AND is_deleted = 0 AND is_group = 1 AND receiver = ?"
+                    : "SELECT 1 FROM messages WHERE message_id = ? AND is_deleted = 0 AND is_group = 0 "
+                    + "AND ((sender = ? AND receiver = ?) OR (sender = ? AND receiver = ?))";
+            try (PreparedStatement ps = c.prepareStatement(check)) {
+                ps.setString(1, messageId);
+                if (group) {
+                    ps.setString(2, peerOrGroup);
+                } else {
+                    ps.setString(2, user);
+                    ps.setString(3, peerOrGroup);
+                    ps.setString(4, peerOrGroup);
+                    ps.setString(5, user);
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) return false;
+                }
+            }
+            if (emoji == null || emoji.isEmpty()) {
+                try (PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM message_reactions WHERE message_id = ? AND username = ?")) {
+                    ps.setString(1, messageId);
+                    ps.setString(2, user);
+                    ps.executeUpdate();
+                }
+            } else {
+                try (PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO message_reactions (message_id, username, emoji, reacted_at) VALUES (?, ?, ?, ?) "
+                      + "ON DUPLICATE KEY UPDATE emoji = VALUES(emoji), reacted_at = VALUES(reacted_at)")) {
+                    ps.setString(1, messageId);
+                    ps.setString(2, user);
+                    ps.setString(3, emoji);
+                    ps.setLong(4, System.currentTimeMillis());
+                    ps.executeUpdate();
+                }
+            }
+            return true;
+        } catch (SQLException e) {
+            ServerLog.error("[MessageStore] setReaction failed: " + e.getMessage());
+            return false;
         }
     }
 
@@ -100,9 +185,16 @@ public final class MessageStore {
                 ps.setString(2, requester);
                 updated = ps.executeUpdate();
             }
-            if (updated > 0) FileStorage.delete(path);
+            if (updated > 0) {
+                FileStorage.delete(path);
+                try (PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM message_reactions WHERE message_id = ?")) {
+                    ps.setString(1, messageId);
+                    ps.executeUpdate();
+                }
+            }
         } catch (SQLException e) {
-            System.err.println("[MessageStore] markDeleted failed: " + e.getMessage());
+            ServerLog.error("[MessageStore] markDeleted failed: " + e.getMessage());
         }
     }
 
@@ -119,12 +211,18 @@ public final class MessageStore {
                 }
             }
             try (PreparedStatement ps = c.prepareStatement(
+                    "DELETE FROM message_reactions WHERE message_id IN "
+                  + "(SELECT message_id FROM messages WHERE is_group = 1 AND receiver = ?)")) {
+                ps.setString(1, groupName);
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = c.prepareStatement(
                     "DELETE FROM messages WHERE is_group = 1 AND receiver = ?")) {
                 ps.setString(1, groupName);
                 ps.executeUpdate();
             }
         } catch (SQLException e) {
-            System.err.println("[MessageStore] deleteGroupMessages failed: " + e.getMessage());
+            ServerLog.error("[MessageStore] deleteGroupMessages failed: " + e.getMessage());
             return;
         }
         for (String p : paths) FileStorage.delete(p);
@@ -165,6 +263,64 @@ public final class MessageStore {
         return query(sql, params);
     }
 
+    /**
+     * Cảm xúc trên các tin trong lịch sử của một user (1-1 + các nhóm user tham gia), trả về dạng
+     * tin *_REACTION để client áp lên bong bóng sau khi đã nạp xong lịch sử tin nhắn.
+     */
+    public static List<Message> loadReactions(String username, Collection<String> groupNames) {
+        StringBuilder sql = new StringBuilder(REACTION_SELECT
+                + " WHERE m.is_deleted = 0 AND ((m.is_group = 0 AND (m.sender = ? OR m.receiver = ?))");
+        if (!groupNames.isEmpty()) {
+            sql.append(" OR (m.is_group = 1 AND m.receiver IN (");
+            for (int i = 0; i < groupNames.size(); i++) sql.append(i == 0 ? "?" : ",?");
+            sql.append("))");
+        }
+        sql.append(") ORDER BY r.reacted_at ASC");
+        List<String> params = new ArrayList<>();
+        params.add(username);
+        params.add(username);
+        params.addAll(groupNames);
+        return queryReactions(sql.toString(), params);
+    }
+
+    /** Cảm xúc trong một nhóm (gửi cho người vừa được thêm vào nhóm). */
+    public static List<Message> loadGroupReactions(String groupName) {
+        List<String> params = new ArrayList<>();
+        params.add(groupName);
+        return queryReactions(REACTION_SELECT
+                + " WHERE m.is_deleted = 0 AND m.is_group = 1 AND m.receiver = ? ORDER BY r.reacted_at ASC", params);
+    }
+
+    private static final String REACTION_SELECT =
+            "SELECT r.message_id, r.username, r.emoji, m.is_group, m.sender, m.receiver "
+          + "FROM message_reactions r JOIN messages m ON m.message_id = r.message_id";
+
+    private static List<Message> queryReactions(String sql, List<String> params) {
+        List<Message> result = new ArrayList<>();
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            int i = 1;
+            for (String p : params) ps.setString(i++, p);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    boolean group = rs.getBoolean("is_group");
+                    String reactor = rs.getString("username");
+                    String msgSender = rs.getString("sender");
+                    String msgReceiver = rs.getString("receiver");
+                    // Tin 1-1: receiver = người còn lại trong cuộc trò chuyện (không phải người thả)
+                    String receiver = group ? msgReceiver : (reactor.equals(msgSender) ? msgReceiver : msgSender);
+                    Message m = new Message(group ? Message.Type.GROUP_REACTION : Message.Type.PRIVATE_REACTION,
+                            reactor, receiver, rs.getString("emoji"));
+                    m.setMessageId(rs.getString("message_id"));
+                    result.add(m);
+                }
+            }
+        } catch (SQLException e) {
+            ServerLog.error("[MessageStore] load reactions failed: " + e.getMessage());
+        }
+        return result;
+    }
+
     /** Chạy truy vấn: các tham số chuỗi theo thứ tự, tham số cuối luôn là HISTORY_LIMIT. */
     private static List<Message> query(String sql, List<String> params) {
         List<Message> result = new ArrayList<>();
@@ -177,7 +333,7 @@ public final class MessageStore {
                 while (rs.next()) result.add(toHistoryMessage(rs));
             }
         } catch (SQLException e) {
-            System.err.println("[MessageStore] load history failed: " + e.getMessage());
+            ServerLog.error("[MessageStore] load history failed: " + e.getMessage());
         }
         return result;
     }
@@ -212,6 +368,10 @@ public final class MessageStore {
         Message m = new Message(type, rs.getString("sender"), rs.getString("receiver"), content);
         m.setMessageId(rs.getString("message_id"));
         m.setTimestamp(rs.getLong("sent_at"));
+        m.setReplyToId(rs.getString("reply_to_id"));
+        m.setReplyToSender(rs.getString("reply_to_sender"));
+        m.setReplyToText(rs.getString("reply_to_text"));
+        m.setEdited(rs.getBoolean("is_edited"));
         if (data != null) {
             m.setFileName(fileName);
             m.setFileData(data);

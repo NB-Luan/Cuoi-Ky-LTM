@@ -20,7 +20,7 @@ if %ERRORLEVEL% EQU 0 (
 )
 
 :: Neu chua build out/ thi tu dong build truoc
-if not exist "out\server\ChatServer.class" (
+if not exist "out\server\ServerFrame.class" (
     echo Chua bien dich project, dang goi build.bat...
     call "%~dp0build.bat"
     if %ERRORLEVEL% NEQ 0 (
@@ -34,9 +34,9 @@ echo ========================================================
 echo               KHOI DONG CHAT SERVER (Port 9999)
 echo ========================================================
 echo Luu y: Dam bao MySQL trong XAMPP dang bat (port 3306).
-echo Nhan Ctrl + C de dung Server.
+echo Mac dinh mo giao dien quan tri ServerFrame (them --nogui de chay console).
 echo.
 
-"%JAVA_EXE%" -Dfile.encoding=UTF-8 -cp "out;lib\*;lib\mysql-connector-j-26.7.0.jar;.idea\libraries\mysql-connector-j-26.7.0.jar" server.ChatServer
+"%JAVA_EXE%" -Dfile.encoding=UTF-8 -cp "out;lib\*" server.ChatServer %*
 
 pause

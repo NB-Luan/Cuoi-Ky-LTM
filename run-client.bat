@@ -31,4 +31,4 @@ if not exist "out\client\LoginFrame.class" (
 )
 
 echo Dang khoi dong giao dien Client...
-"%JAVA_EXE%" -Dfile.encoding=UTF-8 -cp "out;lib\*;lib\mysql-connector-j-26.7.0.jar;.idea\libraries\mysql-connector-j-26.7.0.jar" client.LoginFrame
+"%JAVA_EXE%" -Dfile.encoding=UTF-8 -cp "out;lib\*" client.LoginFrame

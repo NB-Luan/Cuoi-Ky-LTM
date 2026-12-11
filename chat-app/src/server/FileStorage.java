@@ -45,7 +45,7 @@ public final class FileStorage {
             if (p == null || !Files.isRegularFile(p) || Files.size(p) > maxBytes) return null;
             return Files.readAllBytes(p);
         } catch (IOException e) {
-            System.err.println("[FileStorage] read failed: " + e.getMessage());
+            ServerLog.error("[FileStorage] read failed: " + e.getMessage());
             return null;
         }
     }
@@ -66,7 +66,7 @@ public final class FileStorage {
             Path p = resolve(relPath);
             if (p != null) Files.deleteIfExists(p);
         } catch (IOException e) {
-            System.err.println("[FileStorage] delete failed: " + e.getMessage());
+            ServerLog.error("[FileStorage] delete failed: " + e.getMessage());
         }
     }
 
@@ -81,7 +81,7 @@ public final class FileStorage {
             Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (IOException e) {
-            System.err.println("[FileStorage] write failed: " + e.getMessage());
+            ServerLog.error("[FileStorage] write failed: " + e.getMessage());
             return false;
         }
     }

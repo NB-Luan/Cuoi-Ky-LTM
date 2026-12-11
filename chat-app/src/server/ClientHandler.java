@@ -14,6 +14,7 @@ public class ClientHandler implements Runnable {
     private ObjectOutputStream out;
     private String username;
     private volatile boolean running = true;
+    private volatile long loginTime;
 
     public ClientHandler(Socket socket, ChatServer server) {
         this.socket = socket;
@@ -21,6 +22,19 @@ public class ClientHandler implements Runnable {
     }
 
     public String getUsername() { return username; }
+    public long getLoginTime() { return loginTime; }
+
+    public String getRemoteAddress() {
+        java.net.SocketAddress a = socket.getRemoteSocketAddress();
+        String s = a == null ? "?" : a.toString();
+        return s.startsWith("/") ? s.substring(1) : s;
+    }
+
+    /** Đóng kết nối (dùng khi admin kick hoặc tắt server). */
+    public void close() {
+        running = false;
+        try { socket.close(); } catch (IOException ignored) {}
+    }
 
     @Override
     public void run() {
@@ -53,7 +67,7 @@ public class ClientHandler implements Runnable {
         } catch (EOFException | java.net.SocketException eof) {
             // client disconnected
         } catch (IOException | ClassNotFoundException e) {
-            System.out.println("[Server] Connection error for " + username + ": " + e.getMessage());
+            ServerLog.error("[Server] Connection error for " + username + ": " + e.getMessage());
         } finally {
             disconnect();
         }
@@ -76,7 +90,7 @@ public class ClientHandler implements Runnable {
             sendMessage(new Message(Message.Type.REGISTER_SUCCESS, "server", requested,
                     "Account '" + requested + "' created. You can now log in."));
             server.broadcastUserList(); // let already-online clients see the new (offline) account
-            System.out.println("[Server] New account registered: " + requested);
+            ServerLog.ok("[Server] New account registered: " + requested);
         } else {
             sendMessage(new Message(Message.Type.REGISTER_FAILED, "server", null,
                     "Username '" + requested + "' is already taken"));
@@ -107,13 +121,14 @@ public class ClientHandler implements Runnable {
         }
 
         this.username = requested;
+        this.loginTime = System.currentTimeMillis();
         server.registerClient(username, this);
         sendMessage(new Message(Message.Type.LOGIN_SUCCESS, "server", username, "Welcome " + username));
         server.broadcastUserList();
         server.sendGroupListTo(this);
         server.sendHistoryTo(this);   // gửi lịch sử chat lưu trong MySQL
         server.sendPendingInvitesTo(this);   // lời mời vào nhóm nhận được lúc offline
-        System.out.println("[Server] " + username + " logged in from " + socket.getRemoteSocketAddress());
+        ServerLog.ok("[Server] " + username + " logged in from " + socket.getRemoteSocketAddress());
     }
 
     private void handle(Message msg) {
@@ -167,9 +182,13 @@ public class ClientHandler implements Runnable {
                 break;
 
             case PRIVATE_DELETE:
+            case PRIVATE_EDIT:
+            case PRIVATE_REACTION:
                 server.routePrivate(msg);
                 break;
             case GROUP_DELETE:
+            case GROUP_EDIT:
+            case GROUP_REACTION:
                 server.routeGroup(msg);
                 break;
 
@@ -187,7 +206,7 @@ public class ClientHandler implements Runnable {
                 break;
 
             default:
-                System.out.println("[Server] Unhandled message: " + msg);
+                ServerLog.info("[Server] Unhandled message: " + msg);
         }
     }
 
@@ -209,7 +228,7 @@ public class ClientHandler implements Runnable {
             out.flush();
             return true;
         } catch (IOException e) {
-            System.out.println("[Server] Failed to send to " + username + ": " + e.getMessage());
+            ServerLog.warn("[Server] Failed to send to " + username + ": " + e.getMessage());
             return false;
         }
     }
@@ -223,7 +242,7 @@ public class ClientHandler implements Runnable {
         if (username != null) {
             server.removeClient(username);
             server.broadcastUserList();
-            System.out.println("[Server] " + username + " disconnected");
+            ServerLog.warn("[Server] " + username + " disconnected");
         }
         try { socket.close(); } catch (IOException ignored) {}
     }
